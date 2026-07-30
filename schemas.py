@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class StockCreate(BaseModel):
@@ -7,16 +7,19 @@ class StockCreate(BaseModel):
     ticker: str = Field(
         ...,
         min_length=1,
-        max_length=10,
+        max_length=5,
         description="Тикер акции, например AAPL",
     )
 
-    # TODO (твоя задача): добавь валидатор, который проверяет,
-    # что ticker состоит только из букв (A-Z), и приводит его к верхнему регистру.
-    # Подсказка: используй @field_validator из pydantic.
-    # Сейчас это временно решается в роутере через .upper(), но
-    # правильное место для валидации данных — именно схема.
-
+    @field_validator("ticker")
+    def validate_ticker(cls, value: str) -> str:
+        if not value.isalpha():
+            raise ValueError("Тикер должен содержать только буквы")
+        try:
+            value.encode('ascii')
+            return value.upper()
+        except UnicodeEncodeError:
+            raise ValueError("Тикер должен содержать только латинские буквы")   
 
 class StockResponse(BaseModel):
     """То, что сервис отдаёт клиенту."""

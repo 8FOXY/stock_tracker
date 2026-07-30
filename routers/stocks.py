@@ -1,5 +1,5 @@
-from fastapi import APIRouter, HTTPException, status
-
+from fastapi import APIRouter, HTTPException, status, Query
+from typing import Annotated
 from schemas import StockCreate, StockResponse
 
 router = APIRouter(prefix="/stocks", tags=["stocks"])
@@ -14,7 +14,7 @@ _next_id = 1
 def add_stock(stock: StockCreate):
     global _next_id
 
-    ticker = stock.ticker.upper()
+    ticker = stock.ticker
 
     for existing in db.values():
         if existing.ticker == ticker:
@@ -30,8 +30,9 @@ def add_stock(stock: StockCreate):
 
 
 @router.get("/", response_model=list[StockResponse])
-def list_stocks():
-    return list(db.values())
+def list_stocks(limit: Annotated[int, Query(ge = 1, le = 10)] = 10, offset: Annotated[int, Query(ge = 0)] = 0):
+    stocks = list(db.values())
+    return stocks[offset:offset + limit]
 
 
 @router.get("/{ticker}", response_model=StockResponse)
@@ -51,13 +52,3 @@ def delete_stock(ticker: str):
             del db[stock_id]
             return
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Тикер не найден")
-
-
-# TODO (твоя задача №1): добавь эндпоинт PATCH /stocks/{ticker},
-# который позволяет... подумай сам, что тут вообще может быть "обновляемым"
-# у тикера на этом этапе. Если ничего не находишь — это подсказка,
-# что PATCH здесь может быть просто не нужен. Реши сам и напиши почему.
-
-# TODO (твоя задача №2): сейчас если передать пустой список в GET /stocks/,
-# вернётся просто []. Добавь query-параметр ?limit=N и ?offset=N
-# для пагинации списка.
